@@ -14,7 +14,7 @@ class StatusCodes:
     SERVER_ERROR = 500
 
 
-class TestData:
-    INVALID_EMAIL = 'not-existing-user@yandex.ru'
-    INVALID_PASSWORD = 'wrong_password_12345'
-    INVALID_INGREDIENT_HASH = ['61c0c5a71d1f82001bdaaa6d_invalid']
+class InvalidData:
+    EMAIL = 'not-existing-user@yandex.ru'
+    PASSWORD = 'wrong_password_12345'
+    INGREDIENT_HASH = ['61c0c5a71d1f82001bdaaa6d_invalid']

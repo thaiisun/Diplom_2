@@ -1,7 +1,8 @@
 import allure
+import pytest
 import requests
 
-from data import Messages, StatusCodes, TestData
+from data import InvalidData, Messages, StatusCodes
 from urls import Urls
 
 
@@ -24,6 +25,10 @@ class TestCreateOrder:
             assert response.json()['success'] is True
 
     @allure.title('Заказ без авторизации не создаётся')
+    @pytest.mark.xfail(
+        reason='Дефект сервиса: заказ создаётся без токена, хотя по документации '
+               'требуется авторизация и ожидается 401 You should be authorised'
+    )
     def test_create_order_without_authorization_returns_unauthorized(self, ingredients):
         response = requests.post(Urls.ORDERS, json={'ingredients': ingredients[:2]})
 
@@ -65,9 +70,10 @@ class TestCreateOrder:
 
         response = requests.post(
             Urls.ORDERS,
-            json={'ingredients': TestData.INVALID_INGREDIENT_HASH},
+            json={'ingredients': InvalidData.INGREDIENT_HASH},
             headers={'Authorization': access_token}
         )
 
         with allure.step('Проверяем код ответа'):
             assert response.status_code == StatusCodes.SERVER_ERROR
+            

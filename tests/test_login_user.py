@@ -1,7 +1,7 @@
 import allure
 import pytest
 
-from data import Messages, StatusCodes, TestData
+from data import InvalidData, Messages, StatusCodes
 from helpers import login_user
 
 
@@ -28,14 +28,14 @@ class TestLoginUser:
         (True, False),
         (False, True),
         (True, True),
-    ], ids=['неверный логин', 'неверный пароль', 'неверные логин и пароль'])
+    ], ids=['invalid_email', 'invalid_password', 'invalid_email_and_password'])
     def test_login_with_invalid_credentials_returns_unauthorized(
             self, registered_user, wrong_email, wrong_password):
         user_data, _ = registered_user
 
         credentials = {
-            'email': TestData.INVALID_EMAIL if wrong_email else user_data['email'],
-            'password': TestData.INVALID_PASSWORD if wrong_password else user_data['password']
+            'email': InvalidData.EMAIL if wrong_email else user_data['email'],
+            'password': InvalidData.PASSWORD if wrong_password else user_data['password']
         }
 
         response = login_user(credentials)
