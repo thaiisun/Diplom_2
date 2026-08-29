@@ -18,28 +18,40 @@ class TestLoginUser:
             'password': user_data['password']
         })
 
-        with allure.step('Проверяем код ответа и наличие токена'):
-            assert response.status_code == StatusCodes.OK
-            assert response.json()['success'] is True
-            assert response.json()['accessToken'].startswith('Bearer ')
+        assert response.status_code == StatusCodes.OK, 'Код ответа не 200'
+        assert response.json()['success'] is True, 'Поле success не True'
+        assert response.json()['accessToken'].startswith('Bearer '), 'Токен не получен'
 
-    @allure.title('Вход с неверным логином и паролем возвращает ошибку')
-    @pytest.mark.parametrize('wrong_email, wrong_password', [
-        (True, False),
-        (False, True),
-        (True, True),
-    ], ids=['invalid_email', 'invalid_password', 'invalid_email_and_password'])
-    def test_login_with_invalid_credentials_returns_unauthorized(
-            self, registered_user, wrong_email, wrong_password):
+    @allure.title('Вход с неверным логином возвращает ошибку')
+    def test_login_with_invalid_email_returns_unauthorized(self, registered_user):
         user_data, _ = registered_user
 
-        credentials = {
-            'email': InvalidData.EMAIL if wrong_email else user_data['email'],
-            'password': InvalidData.PASSWORD if wrong_password else user_data['password']
-        }
+        response = login_user({
+            'email': InvalidData.EMAIL,
+            'password': user_data['password']
+        })
 
-        response = login_user(credentials)
+        assert response.status_code == StatusCodes.UNAUTHORIZED, 'Код ответа не 401'
+        assert response.json()['message'] == Messages.INCORRECT_CREDENTIALS, 'Текст ошибки не совпадает'
 
-        with allure.step('Проверяем код ответа и сообщение об ошибке'):
-            assert response.status_code == StatusCodes.UNAUTHORIZED
-            assert response.json()['message'] == Messages.INCORRECT_CREDENTIALS
+    @allure.title('Вход с неверным паролем возвращает ошибку')
+    def test_login_with_invalid_password_returns_unauthorized(self, registered_user):
+        user_data, _ = registered_user
+
+        response = login_user({
+            'email': user_data['email'],
+            'password': InvalidData.PASSWORD
+        })
+
+        assert response.status_code == StatusCodes.UNAUTHORIZED, 'Код ответа не 401'
+        assert response.json()['message'] == Messages.INCORRECT_CREDENTIALS, 'Текст ошибки не совпадает'
+
+    @allure.title('Вход с неверными логином и паролем возвращает ошибку')
+    def test_login_with_invalid_email_and_password_returns_unauthorized(self):
+        response = login_user({
+            'email': InvalidData.EMAIL,
+            'password': InvalidData.PASSWORD
+        })
+
+        assert response.status_code == StatusCodes.UNAUTHORIZED, 'Код ответа не 401'
+        assert response.json()['message'] == Messages.INCORRECT_CREDENTIALS, 'Текст ошибки не совпадает'

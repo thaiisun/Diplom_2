@@ -1,9 +1,8 @@
 import allure
 import pytest
-import requests
 
 from data import InvalidData, Messages, StatusCodes
-from urls import Urls
+from helpers import create_order_with_auth, create_order_without_auth
 
 
 @allure.epic('API Stellar Burgers')
@@ -14,15 +13,10 @@ class TestCreateOrder:
     def test_create_order_with_authorization_returns_ok(self, registered_user, ingredients):
         _, access_token = registered_user
 
-        response = requests.post(
-            Urls.ORDERS,
-            json={'ingredients': ingredients[:2]},
-            headers={'Authorization': access_token}
-        )
+        response = create_order_with_auth(ingredients[:2], access_token)
 
-        with allure.step('Проверяем код ответа и успешность'):
-            assert response.status_code == StatusCodes.OK
-            assert response.json()['success'] is True
+        assert response.status_code == StatusCodes.OK, 'Код ответа не 200'
+        assert response.json()['success'] is True, 'Поле success не True'
 
     @allure.title('Заказ без авторизации не создаётся')
     @pytest.mark.xfail(
@@ -30,50 +24,33 @@ class TestCreateOrder:
                'требуется авторизация и ожидается 401 You should be authorised'
     )
     def test_create_order_without_authorization_returns_unauthorized(self, ingredients):
-        response = requests.post(Urls.ORDERS, json={'ingredients': ingredients[:2]})
+        response = create_order_without_auth(ingredients[:2])
 
-        with allure.step('Проверяем код ответа и сообщение об ошибке'):
-            assert response.status_code == StatusCodes.UNAUTHORIZED
-            assert response.json()['message'] == Messages.UNAUTHORISED
+        assert response.status_code == StatusCodes.UNAUTHORIZED, 'Код ответа не 401'
+        assert response.json()['message'] == Messages.UNAUTHORISED, 'Текст ошибки не совпадает'
 
     @allure.title('Заказ с ингредиентами возвращает номер заказа')
     def test_create_order_with_ingredients_returns_order_number(self, registered_user, ingredients):
         _, access_token = registered_user
 
-        response = requests.post(
-            Urls.ORDERS,
-            json={'ingredients': ingredients[:3]},
-            headers={'Authorization': access_token}
-        )
+        response = create_order_with_auth(ingredients[:3], access_token)
 
-        with allure.step('Проверяем, что в ответе есть номер заказа'):
-            assert response.status_code == StatusCodes.OK
-            assert response.json()['order']['number'] > 0
+        assert response.status_code == StatusCodes.OK, 'Код ответа не 200'
+        assert response.json()['order']['number'] > 0, 'Номер заказа не получен'
 
     @allure.title('Заказ без ингредиентов возвращает ошибку')
     def test_create_order_without_ingredients_returns_bad_request(self, registered_user):
         _, access_token = registered_user
 
-        response = requests.post(
-            Urls.ORDERS,
-            json={'ingredients': []},
-            headers={'Authorization': access_token}
-        )
+        response = create_order_with_auth([], access_token)
 
-        with allure.step('Проверяем код ответа и сообщение об ошибке'):
-            assert response.status_code == StatusCodes.BAD_REQUEST
-            assert response.json()['message'] == Messages.INGREDIENTS_REQUIRED
+        assert response.status_code == StatusCodes.BAD_REQUEST, 'Код ответа не 400'
+        assert response.json()['message'] == Messages.INGREDIENTS_REQUIRED, 'Текст ошибки не совпадает'
 
     @allure.title('Заказ с неверным хешем ингредиентов возвращает ошибку сервера')
     def test_create_order_with_invalid_ingredient_hash_returns_server_error(self, registered_user):
         _, access_token = registered_user
 
-        response = requests.post(
-            Urls.ORDERS,
-            json={'ingredients': InvalidData.INGREDIENT_HASH},
-            headers={'Authorization': access_token}
-        )
+        response = create_order_with_auth(InvalidData.INGREDIENT_HASH, access_token)
 
-        with allure.step('Проверяем код ответа'):
-            assert response.status_code == StatusCodes.SERVER_ERROR
-            
+        assert response.status_code == StatusCodes.SERVER_ERROR, 'Код ответа не 500'
